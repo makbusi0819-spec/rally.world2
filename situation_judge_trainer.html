@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SITUATION JUDGE TRAINER</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08090e;--s1:#0e1018;--s2:#141720;--s3:#1a1f2c;
+  --border:#1e2540;--border2:#252e4a;
+  --text:#d4daf5;--text2:#7d8db8;--text3:#3d4d7a;
+  --acc:#4fc3f7;--acc-dim:rgba(79,195,247,0.1);
+  --red:#f44336;--red-dim:rgba(244,67,54,0.1);
+  --orange:#ff9800;--orange-dim:rgba(255,152,0,0.1);
+  --yellow:#ffd740;--yellow-dim:rgba(255,215,64,0.1);
+  --green:#69f0ae;--green-dim:rgba(105,240,174,0.1);
+  --purple:#ce93d8;--purple-dim:rgba(206,147,216,0.1);
+  --pink:#f48fb1;--pink-dim:rgba(244,143,177,0.1);
+  --font-d:'Bebas Neue',sans-serif;
+  --font-b:'Noto Sans JP',sans-serif;
+  --font-m:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-b);min-height:100vh;overflow-x:hidden;}
+body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(79,195,247,0.03) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(206,147,216,0.03) 0%,transparent 60%);pointer-events:none;z-index:0;}
+.screen{display:none;position:relative;z-index:1;}
+.screen.active{display:block;}
+.wrap{max-width:840px;margin:0 auto;padding:20px 16px 60px;}
+
+/* HEADER */
+.app-header{display:flex;align-items:center;gap:12px;padding:16px 0 24px;border-bottom:1px solid var(--border);margin-bottom:24px;}
+.app-logo{font-family:var(--font-d);font-size:22px;letter-spacing:4px;color:var(--acc);text-shadow:0 0 20px rgba(79,195,247,0.3);}
+.app-logo span{color:var(--text3);}
+.hdr-btn{background:none;border:1px solid var(--border);color:var(--text2);font-family:var(--font-b);font-size:12px;padding:7px 14px;border-radius:4px;cursor:pointer;transition:all .2s;margin-left:auto;}
+.hdr-btn:hover{border-color:var(--text2);color:var(--text);}
+
+/* HOME */
+.home-hero{text-align:center;padding:28px 16px 36px;}
+.home-title{font-family:var(--font-d);font-size:clamp(42px,8vw,70px);letter-spacing:5px;line-height:1;color:var(--text);margin-bottom:6px;}
+.home-title span{color:var(--acc);text-shadow:0 0 24px rgba(79,195,247,0.35);}
+.home-sub{font-family:var(--font-m);font-size:11px;letter-spacing:3px;color:var(--text2);margin-bottom:14px;}
+.home-desc{font-size:13px;color:var(--text2);line-height:1.9;max-width:520px;margin:0 auto 28px;}
+.legend-row{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:32px;}
+.leg{display:flex;align-items:center;gap:6px;font-size:11px;font-family:var(--font-m);color:var(--text2);}
+.leg-dot{width:9px;height:9px;border-radius:50%;}
+
+/* SCENARIO GRID */
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-bottom:28px;}
+.sc-card{background:var(--s1);border:1.5px solid var(--border);border-radius:10px;padding:20px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden;}
+.sc-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--ca,var(--acc));opacity:0;transition:opacity .2s;}
+.sc-card:hover{border-color:var(--ca,var(--acc));background:var(--s2);transform:translateY(-2px);}
+.sc-card:hover::before{opacity:1;}
+.sc-card.done{border-color:var(--green);}
+.sc-card.done::before{background:var(--green);opacity:1;}
+.sc-num{font-family:var(--font-m);font-size:10px;letter-spacing:2px;color:var(--text3);margin-bottom:5px;}
+.sc-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;line-height:1.3;}
+.sc-desc{font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:12px;}
+.sc-tags{display:flex;gap:5px;flex-wrap:wrap;}
+.stag{font-size:10px;padding:2px 7px;border-radius:3px;font-family:var(--font-m);}
+.stag-blue{background:var(--acc-dim);color:var(--acc);border:1px solid rgba(79,195,247,.25);}
+.stag-red{background:var(--red-dim);color:var(--red);border:1px solid rgba(244,67,54,.25);}
+.stag-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(105,240,174,.25);}
+.stag-orange{background:var(--orange-dim);color:var(--orange);border:1px solid rgba(255,152,0,.25);}
+.stag-purple{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(206,147,216,.25);}
+.stag-pink{background:var(--pink-dim);color:var(--pink);border:1px solid rgba(244,143,177,.25);}
+.sc-best{position:absolute;top:14px;right:14px;font-family:var(--font-m);font-size:11px;color:var(--green);}
+
+/* GAME */
+.scene-prog{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+.prog-bar{flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;background:var(--acc);border-radius:2px;transition:width .5s ease;}
+.prog-txt{font-family:var(--font-m);font-size:11px;color:var(--text2);white-space:nowrap;}
+.score-disp{font-family:var(--font-m);font-size:12px;color:var(--acc);white-space:nowrap;}
+
+/* SCENE CARD */
+.scene-card{background:var(--s1);border:1px solid var(--border2);border-radius:12px;overflow:hidden;margin-bottom:14px;}
+.scene-top{padding:16px 20px 12px;}
+.scene-label{font-family:var(--font-m);font-size:10px;letter-spacing:3px;color:var(--acc);margin-bottom:4px;text-transform:uppercase;}
+.scene-title{font-size:17px;font-weight:900;color:var(--text);margin-bottom:0;line-height:1.3;}
+.scene-situation{background:var(--s2);border:1px solid var(--border);border-radius:8px;margin:0 20px 14px;padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.95;position:relative;}
+.scene-situation::before{content:'';position:absolute;top:0;left:0;bottom:0;width:2px;background:var(--acc);border-radius:2px 0 0 2px;}
+
+/* VITALS */
+.vitals{display:flex;gap:8px;flex-wrap:wrap;padding:0 20px 12px;}
+.vit{display:flex;flex-direction:column;align-items:center;background:var(--s3);border:1px solid var(--border);border-radius:6px;padding:7px 10px;min-width:60px;}
+.vit-val{font-family:var(--font-m);font-size:14px;font-weight:700;line-height:1;}
+.vit-lbl{font-size:9px;color:var(--text3);letter-spacing:1px;margin-top:2px;}
+.vred{color:var(--red);}
+.vyellow{color:var(--yellow);}
+.vgreen{color:var(--green);}
+.vnormal{color:var(--text2);}
+
+/* CONTEXT */
+.ctx-row{display:flex;gap:8px;flex-wrap:wrap;padding:0 20px 14px;}
+.ctx{background:var(--s3);border:1px solid var(--border);border-radius:5px;padding:5px 10px;font-size:11px;color:var(--text2);}
+.ctx strong{color:var(--text);}
+
+/* CHOICES */
+.choices{padding:0 20px 20px;display:flex;flex-direction:column;gap:9px;}
+.choice{background:var(--s2);border:1.5px solid var(--border2);border-radius:8px;padding:13px 15px;cursor:pointer;font-family:var(--font-b);font-size:13px;color:var(--text2);text-align:left;transition:all .2s;line-height:1.65;display:flex;align-items:flex-start;gap:10px;}
+.ch-lbl{font-family:var(--font-m);font-size:12px;font-weight:700;color:var(--text3);flex-shrink:0;margin-top:1px;min-width:18px;}
+.ch-txt{flex:1;}
+.ch-pts{margin-left:auto;flex-shrink:0;font-family:var(--font-m);font-size:10px;padding:2px 7px;border-radius:10px;display:none;white-space:nowrap;}
+.choice:hover:not(:disabled){border-color:var(--acc);background:var(--acc-dim);color:var(--text);}
+.choice:hover:not(:disabled) .ch-lbl{color:var(--acc);}
+.choice:disabled{cursor:default;}
+.choice.opt{border-color:var(--green);background:var(--green-dim);}
+.choice.opt .ch-lbl{color:var(--green);}
+.choice.opt .ch-pts{background:var(--green-dim);color:var(--green);display:block;}
+.choice.acc{border-color:var(--yellow);background:var(--yellow-dim);}
+.choice.acc .ch-lbl{color:var(--yellow);}
+.choice.acc .ch-pts{background:var(--yellow-dim);color:var(--yellow);display:block;}
+.choice.sub{border-color:var(--orange);background:var(--orange-dim);}
+.choice.sub .ch-lbl{color:var(--orange);}
+.choice.sub .ch-pts{background:var(--orange-dim);color:var(--orange);display:block;}
+.choice.wrg{border-color:var(--red);background:var(--red-dim);}
+.choice.wrg .ch-lbl{color:var(--red);}
+.choice.wrg .ch-pts{background:var(--red-dim);color:var(--red);display:block;}
+.choice.sel-wrg{border-color:var(--red);background:var(--red-dim);}
+
+/* FEEDBACK */
+.feedback{background:var(--s1);border:1px solid var(--border2);border-radius:10px;padding:16px 18px;margin-bottom:12px;display:none;}
+.feedback.show{display:block;animation:fadeUp .3s ease;}
+.fb-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.fb-verdict{font-size:14px;font-weight:900;}
+.fb-pts{font-family:var(--font-m);font-size:12px;}
+.fb-consequence{font-size:13px;color:var(--text2);line-height:1.85;margin-bottom:10px;}
+.fb-rationale{background:var(--s2);border-left:2px solid var(--acc);padding:10px 14px;border-radius:0 5px 5px 0;font-size:12px;color:var(--text2);line-height:1.8;}
+.fb-rationale strong{color:var(--acc);}
+.next-btn{background:var(--acc);border:none;color:var(--bg);font-family:var(--font-b);font-size:13px;font-weight:900;padding:12px 28px;border-radius:6px;cursor:pointer;transition:all .2s;width:100%;margin-top:10px;letter-spacing:.5px;}
+.next-btn:hover{background:#29b6f6;transform:translateY(-1px);}
+
+/* RESULT */
+.result-ring{width:130px;height:130px;border-radius:50%;margin:0 auto 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;}
+.result-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);}
+.ring-bg{fill:none;stroke:var(--border2);stroke-width:7;}
+.ring-fill{fill:none;stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 1.2s ease;}
+.r-score{font-family:var(--font-d);font-size:44px;line-height:1;position:relative;z-index:1;}
+.r-max{font-size:12px;color:var(--text2);position:relative;z-index:1;}
+.r-grade{font-size:20px;font-weight:900;color:var(--text);margin-bottom:5px;text-align:center;}
+.r-comment{font-size:13px;color:var(--text2);line-height:1.7;text-align:center;margin-bottom:24px;}
+.breakdown{background:var(--s1);border:1px solid var(--border2);border-radius:10px;overflow:hidden;margin-bottom:20px;}
+.bk-title{font-family:var(--font-m);font-size:10px;letter-spacing:2px;color:var(--text2);padding:11px 16px;background:var(--s2);border-bottom:1px solid var(--border);text-transform:uppercase;}
+.bk-item{display:flex;align-items:flex-start;gap:10px;padding:11px 16px;border-bottom:1px solid var(--border);}
+.bk-item:last-child{border-bottom:none;}
+.bk-scene{font-family:var(--font-m);font-size:10px;color:var(--text3);min-width:72px;padding-top:1px;}
+.bk-choice{font-size:12px;color:var(--text2);flex:1;line-height:1.5;}
+.bk-pts{font-family:var(--font-m);font-size:12px;font-weight:700;min-width:48px;text-align:right;}
+.p-opt{color:var(--green);}
+.p-acc{color:var(--yellow);}
+.p-sub{color:var(--orange);}
+.p-wrg{color:var(--red);}
+.debrief{background:var(--s1);border:1px solid var(--border2);border-radius:10px;padding:16px 18px;margin-bottom:14px;}
+.db-title{font-family:var(--font-m);font-size:10px;letter-spacing:2px;color:var(--acc);margin-bottom:12px;text-transform:uppercase;}
+.db-pt{display:flex;gap:8px;margin-bottom:9px;font-size:12px;color:var(--text2);line-height:1.8;}
+.db-pt::before{content:'▶';color:var(--acc);flex-shrink:0;margin-top:1px;}
+.gl-box{background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--text2);line-height:1.8;margin-top:8px;}
+.gl-box strong{color:var(--text);}
+.r-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px;}
+.btn-p{background:var(--acc);border:none;color:var(--bg);font-family:var(--font-b);font-size:13px;font-weight:900;padding:12px 26px;border-radius:6px;cursor:pointer;transition:all .2s;}
+.btn-p:hover{background:#29b6f6;transform:translateY(-1px);}
+.btn-s{background:var(--s2);border:1px solid var(--border2);color:var(--text2);font-family:var(--font-b);font-size:13px;font-weight:600;padding:12px 20px;border-radius:6px;cursor:pointer;transition:all .2s;}
+.btn-s:hover{border-color:var(--text2);color:var(--text);}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.fadeUp{animation:fadeUp .35s ease both;}
+</style>
+</head>
+<body>
+
+<!-- ══ HOME ══ -->
+<div id="screen-home" class="screen active">
+<div class="wrap">
+  <div class="app-header"><div class="app-logo">SJT <span>// 状況判断トレーナー</span></div></div>
+  <div class="home-hero">
+    <div class="home-title">SITUATION<br><span>JUDGE</span><br>TRAINER</div>
+    <div class="home-sub">▶ SCENE-BY-SCENE DECISION MAKING</div>
+    <div class="home-desc">現場で次々と変化する状況の中で、あなたはどう判断するか。場面ごとに選択肢を選び、その結果とフィードバックをリアルタイムで確認する。国内ガイドライン準拠・医師チーム体制を前提とした実践型トレーナー。</div>
+    <div class="legend-row">
+      <div class="leg"><div class="leg-dot" style="background:var(--green)"></div>最適 +100pt</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--yellow)"></div>許容 +60pt</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--orange)"></div>不十分 +20pt</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--red)"></div>危険・誤り 0pt</div>
+    </div>
+  </div>
+  <div class="sc-grid" id="sc-grid"></div>
+</div>
+</div>
+
+<!-- ══ GAME ══ -->
+<div id="screen-game" class="screen">
+<div class="wrap">
+  <div class="app-header">
+    <div class="app-logo" id="game-logo">SJT</div>
+    <button class="hdr-btn" onclick="showScreen('home')">← ホームへ戻る</button>
+  </div>
+  <div class="scene-prog">
+    <div class="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
+    <div class="prog-txt" id="prog-txt">0/0</div>
+    <div class="score-disp" id="score-disp">0pt</div>
+  </div>
+  <div id="game-content"></div>
+</div>
+</div>
+
+<!-- ══ RESULT ══ -->
+<div id="screen-result" class="screen">
+<div class="wrap">
+  <div class="app-header">
+    <div class="app-logo">SJT <span>// DEBRIEF</span></div>
+    <button class="hdr-btn" onclick="showScreen('home');renderHome()">← ホームへ</button>
+  </div>
+  <div id="result-content"></div>
+</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// SCENARIO DATA
+// ═══════════════════════════════════════════════
+const SCENARIOS = [
+// ─── E-1: 高速道路MVC ───
+{
+  id:0,
+  title:'高速道路多重衝突 — EMS1台・6名・応援8分後',
+  desc:'霧の高速道路で4台玉突き衝突。傷病者6名。高度救命救急車1台2名体制で最初に到着。応援まで8分。START法と橋渡し処置の判断を問う。',
+  color:'#f44336',
+  tags:[{t:'多数傷病者',c:'stag-red'},{t:'START法',c:'stag-blue'},{t:'JATEC',c:'stag-blue'},{t:'資源制約',c:'stag-orange'}],
+  protocol:'START法 / JATEC / JRC蘇生ガイドライン2020 / CSCATTT',
+  scenes:[
+    {
+      id:1,label:'SCENE 1',title:'現場到着 — 最初の30秒の判断',
+      situation:'霧の中、高速道路本線上で4台が絡む玉突き衝突。200m手前で車を止めた。目視確認：中央分離帯側の車両から煙（エアバッグの煙）。数名が車外を歩いている。1台は大破、車内に人が見える。路面に1名が横たわっている。後続車が接近してきている。',
+      vitals:null,
+      ctx:[{l:'チーム',v:'医師1名・救命士1名（計2名）'},{l:'搬送',v:'高度救命救急車1台'},{l:'応援',v:'推定8分後到着'},{l:'環境',v:'霧・夜間・気温9℃'}],
+      choices:[
+        {lbl:'A',txt:'サイレン・赤色灯で後続車両への警告を最大化し、車外に出て現場全体のScene Size-upを1分かけて実施（安全確認→傷病者概数→危険物確認）',grade:'opt',pts:100,
+          consequence:'正しい初動。後続車による二次事故リスクを排除し、全体を把握してから行動する。CSCATTTのSafety→Communication→Assessmentの順を踏んでいる。',
+          rationale:'<strong>根拠：CSCATTT原則</strong>——安全確保なしに傷病者へ近づくことは救助者自身の死傷リスクを生む。Scene Size-upで「傷病者数・機転・危険」を把握してから分担を決定するのが正解。'},
+        {lbl:'B',txt:'路面に横たわっている1名が最重症と判断し、車を停めて飛び出して即座に処置を開始する',grade:'wrg',pts:0,
+          consequence:'後続車が突っ込んでくる危険がある。煙の出ている車両への接近は爆発・引火リスクもある。医師・救命士が共に被害を受けると全員が救えなくなる。',
+          rationale:'<strong>根拠：CSCATTT Safety</strong>——「目に見える重症者」への衝動的接近は救助者を傷病者にする。自己保護が全員救命の前提条件。まず安全確認が必須。'},
+        {lbl:'C',txt:'消防・警察への状況報告を最初に行い「要救助者あり」と伝えてから現場に近づく',grade:'acc',pts:60,
+          consequence:'通報は重要だが、安全確認と並行して実施できる。通報のみに2〜3分を費やすのは時間的損失が大きい。救命士が通報、医師がSize-upという分担が理想。',
+          rationale:'<strong>根拠：CSCATTT Communication</strong>——通報と安全確認は並行できる。どちらかを完全に先行させる必要はなく、2名の分業で同時進行が最適。'},
+        {lbl:'D',txt:'歩いている傷病者に「怪我をしていますか」と声をかけ、詳細な問診を開始する',grade:'wrg',pts:0,
+          consequence:'歩行可能者はSTART法では緑タグ。最初に詳細問診をすることで重症者（大破車内・路面）への対応が著しく遅れる。',
+          rationale:'<strong>根拠：START法</strong>——歩行可能者は「軽傷エリアへ移動するよう指示」して即除外する。救命メディックの時間を最重症者に集中させることがトリアージの本質。'},
+      ]
+    },
+    {
+      id:2,label:'SCENE 2',title:'トリアージ実施 — CPAへの判断',
+      situation:'現場安全確認・後続車対策済み。6名確認：①大破車内・男性・動かない・呼吸不明②路面・女性・呻き声・右下肢変形③④歩行可能男性2名⑤煙車・男性・座位・胸痛⑥後部座席・女性・大量頭部出血・叫んでいる。①に近づき頭部後屈を試みたが呼吸は再開しない。',
+      vitals:null,
+      ctx:[{l:'経過',v:'到着から3分'},{l:'応援',v:'残り5分'},{l:'傷病者',v:'6名確認'},{l:'現状',v:'①評価中（呼吸なし）'}],
+      choices:[
+        {lbl:'A',txt:'①にCPRを開始する。心停止患者を見捨てることはできない',grade:'wrg',pts:0,
+          consequence:'MCI場面でのCPRは最大のリソース浪費。2名が①に拘束されると残り5名全員が未対応になる。MCI下のSTART法では「頭部後屈で呼吸再開しなければ黒タグ」が原則。',
+          rationale:'<strong>根拠：START法（MCI原則）</strong>——平時の救急とMCIは根本的に異なる。「最大多数の最大救命」が原則。1名への蘇生が全体の犠牲を生む場合は黒タグとして除外する。感情的に困難だがMCI医療の根幹。'},
+        {lbl:'B',txt:'①に黒タグを貼り、次の傷病者へ移動する。残り5名をSTART法で迅速に評価する',grade:'opt',pts:100,
+          consequence:'正解。頭部後屈で呼吸再開しなければ黒タグとしてSTART法の原則に従い次へ移る。残りの傷病者を迅速に評価できる。応援到着後に①の再評価を行う。',
+          rationale:'<strong>根拠：START法</strong>——気道確保で呼吸再開しない場合は黒タグ。MCI下ではこの判断が他の5名を救う。黒タグはあくまで「現時点では」の評価であり、資源が余れば再評価する。'},
+        {lbl:'C',txt:'①は黒タグとして、⑥（大量頭部出血・叫んでいる）から優先的に処置を開始する',grade:'acc',pts:60,
+          consequence:'①の黒タグ判断は正しい。叫んでいる⑥は気道開通・意識があることを示し赤タグ相当だが、全員のSTART評価前に処置を開始するのは少し早い。⑤（胸痛）が緊張性気胸なら優先度が高い可能性もある。',
+          rationale:'<strong>根拠：START法</strong>——全員のSTART評価を完了してから処置順を確定するのが理想。部分的には正しい判断だが、全体を一巡してから処置順位を決める方が組織的。'},
+        {lbl:'D',txt:'①黒タグ後、歩行可能な③④を医師が問診して詳細評価する',grade:'sub',pts:20,
+          consequence:'歩行可能者の詳細評価は最後。START法で歩行可能者は全員緑として即除外し、歩けない傷病者（②⑥）を優先評価するのが原則。',
+          rationale:'<strong>根拠：START法</strong>——「歩けない人を先に評価する」が基本。歩行可能者（③④）は自力で動けるため重症者（路面の②・大出血の⑥）より後に評価する。医師のリソースを最重症者に集中させる配分が必要。'},
+      ]
+    },
+    {
+      id:3,label:'SCENE 3',title:'橋渡し処置 — 2名で赤タグ2名に同時対応',
+      situation:'STARTトリアージ完了。赤タグ2名（②右下肢骨折・BP90/58・HR115 / ⑥頭部出血・叫んでいる・BP132/88）、黄タグ1名（⑤胸痛・SpO2 94%）、緑タグ2名、黒タグ1名（①）。応援まで3分。2名体制で赤タグ2名への橋渡し処置が必要。②は動脈性出血の可能性あり。',
+      vitals:[{v:'BP 90/58',c:'vred',l:'②BP'},{v:'HR 115',c:'vyellow',l:'②HR'},{v:'BP132/88',c:'vnormal',l:'⑥BP'},{v:'SpO2 94',c:'vyellow',l:'⑤SpO2'}],
+      ctx:[{l:'残り人員',v:'2名のみ'},{l:'応援',v:'3分後'},{l:'赤タグ',v:'②⑥の2名'},{l:'方針',v:'橋渡し処置'}],
+      choices:[
+        {lbl:'A',txt:'医師が②（出血評価→動脈性ならターニケット・静脈性なら直接圧迫）を担当。救命士が⑥（頭部止血・気道確保）を担当。2名分業で同時対応する',grade:'opt',pts:100,
+          consequence:'正解。2名が分業して赤タグ2名に並行対応。医師は「動脈性か否か」という判断を要する②を担当。救命士は⑥の止血・気道確保を単独実施可能。役割の最適化。',
+          rationale:'<strong>根拠：JATEC Cの評価＋救命士の役割</strong>——2名のリソースを赤タグ2名に分散させる分業判断が正解。医師のいるチームでは判断を要する処置を医師が担当し救命士は確立した処置を実施する分業が機能する。'},
+        {lbl:'B',txt:'⑥（頭部大量出血・叫んでいる）の方が見た目の出血量が多いので、2名で⑥に集中する',grade:'sub',pts:20,
+          consequence:'叫んでいる⑥は意識・気道が保たれている。②（BP90・ショック徴候）はより循環状態が悪く、放置すると3分でショックが不可逆的になる可能性がある。',
+          rationale:'<strong>根拠：JATEC ABCDEのC評価</strong>——「見た目の出血量」よりも「バイタルの安定性」で優先度を判断する。BP90/HR115はショックの徴候。BP132で叫べている⑥より②への対応が優先される。'},
+        {lbl:'C',txt:'⑤（胸痛・SpO2 94%）の緊張性気胸を最優先で医師が評価する。②⑥は救命士1名に任せる',grade:'acc',pts:60,
+          consequence:'緊張性気胸除外は重要で評価の判断は正当。しかし②のショック傷病者を放置するリスクも高い。また救命士1名が赤タグ2名を同時対応するのは困難。時間分配を工夫した対応が理想。',
+          rationale:'<strong>根拠：JATEC B（呼吸評価）とC（循環）のバランス</strong>——緊張性気胸除外は重要だが②のショックも緊急性が高い。「医師が⑤評価中に救命士が②の止血→順次対応」の時間分配が現実的。'},
+        {lbl:'D',txt:'応援が3分で来るので、2名とも待機して応援到着を確認してから全傷病者に対応する',grade:'wrg',pts:0,
+          consequence:'出血性ショックの②は3分間の放置で不可逆的状態に移行しうる。橋渡し処置は応援到着前の「死の防止」が目的。待機は最大の失敗。',
+          rationale:'<strong>根拠：橋渡し処置（Bridge Treatment）</strong>——応援到着までの時間、重症者が死亡しないための最低限の処置を実施することが原則。「応援が来るまで待つ」は選択肢にない。'},
+      ]
+    },
+    {
+      id:4,label:'SCENE 4',title:'応援到着後の引き継ぎと搬送先選定',
+      situation:'応援救急車2台（救命士4名追加）が到着。5分間の初動対応で①黒・②赤（止血中・BP改善傾向）・⑤黄（SpO2 97%改善）・⑥赤（頭部止血済・意識清明）の状態。搬送先を決定する。②の右大腿骨骨折で動脈性出血の可能性は否定できていない。外傷センターまで22分・一般病院8分。',
+      vitals:[{v:'BP98/62',c:'vyellow',l:'②BP'},{v:'SpO2 97',c:'vgreen',l:'⑤SpO2'},{v:'GCS 15',c:'vgreen',l:'⑥GCS'}],
+      ctx:[{l:'追加人員',v:'救命士4名（応援2台）'},{l:'②状態',v:'止血中・BP改善'},{l:'外傷センター',v:'22分'},{l:'一般病院',v:'8分'}],
+      choices:[
+        {lbl:'A',txt:'②（動脈性出血疑い）と⑥（頭部外傷）を外傷センター（22分）へ。搬送前にSBARで応援チームへの引き継ぎを実施する',grade:'opt',pts:100,
+          consequence:'正解。②の動脈性出血疑いは外科的止血が必要で外傷センターが必須。⑥の頭部外傷もCTと神経外科が必要。SBARによる引き継ぎで情報の欠落を防ぐ。',
+          rationale:'<strong>根拠：SBAR引き継ぎ＋病院選定（JATEC）</strong>——Situation/Background/Assessment/Recommendationの引き継ぎが搬送先での受け入れ準備を最適化する。動脈性出血疑いを一般病院に搬送すると手術不能で死亡リスクが上がる。'},
+        {lbl:'B',txt:'全員を最も近い一般病院（8分）に搬送する。時間短縮が最優先で後から転院対応をする',grade:'sub',pts:20,
+          consequence:'②の動脈性出血は一般病院では対応できない可能性が高い。転院搬送は時間的損失が大きく「22分で外傷センターへ直接搬送」の方が②の予後を大きく改善する。',
+          rationale:'<strong>根拠：外傷センター（Trauma Center）への直接搬送</strong>——「病院までの距離」よりも「その病院で必要な処置ができるか」を優先する。外科チーム・輸血・ICUが24時間稼働する外傷センターへの直接搬送が動脈性出血疑い症例の原則。'},
+        {lbl:'C',txt:'SBAR引き継ぎは時間の無駄なので省略し、すぐに搬送を開始する',grade:'wrg',pts:0,
+          consequence:'SBARなしの引き継ぎでは処置内容（ターニケット時刻・投薬）・アレルギー・受傷機転などの重要情報が伝わらない。搬送先でのファーストアクションが遅れ、最悪は重複処置・禁忌薬投与が起きる。',
+          rationale:'<strong>根拠：SBAR標準引き継ぎ</strong>——SBARは30秒〜1分で実施できる。この30秒の投資が搬送先での「最初の処置を最速・最適にする」効果をもたらす。「時間の無駄」ではなく「時間の先行投資」。'},
+        {lbl:'D',txt:'応援到着に安堵し、全傷病者のバイタルを全員再測定してから搬送先を決定する',grade:'acc',pts:60,
+          consequence:'再評価は重要で②のBP経過は搬送先決定に影響する。しかし「全員を再測定してから動く」は非効率。②と⑥を重点再評価し他は応援に委ねる効率的判断が望ましい。',
+          rationale:'<strong>根拠：資源配分の最適化</strong>——再評価は必要だが搬送先決定・SBAR引き継ぎ・搬送開始を「並行して」進めることが高度な現場マネジメント。全員を順番に再測定する必要はない。'},
+      ]
+    },
+  ],
+  debrief:['Scene Size-upと現場安全確認がすべての初動の前提。「見えている重症者」への衝動的接近は自分自身のリスクを生む（CSCATTT Safety原則）。','MCIにおけるCPAへの対応はSTART法の原則（黒タグ）。感情的に困難だが「最大多数の最大救命」がMCI医療の本質。','バイタルの「数値」で重症度を判断する。見た目の出血量ではなくBP/HR/意識の組み合わせが現場での優先度決定の根拠（JATEC C評価）。','橋渡し処置（Bridge Treatment）：応援到着前の2名で最低限の生命維持を実施する。待機は選択肢にない。','SBARによる引き継ぎは「時間のロス」ではなく「搬送先での最速対応の投資」。省略は受け入れ側に混乱を生む。','搬送先選定は「距離」ではなく「その病院で必要な処置ができるか」を根拠にする（外傷センター直接搬送の原則）。'],
+},
+// ─── E-2: AMS ───
+{
+  id:1,
+  title:'意識変容（AMS） — 興奮・拒否・同意困難な患者への対応',
+  desc:'公園で意識変容を呈する男性。「薬物かも」と警察。暴れており接触拒否中。低血糖・中毒・精神疾患の鑑別と搬送同意の判断を問う。日本法準拠。',
+  color:'#9c27b0',
+  tags:[{t:'意識変容',c:'stag-purple'},{t:'精神科救急',c:'stag-purple'},{t:'同意判断',c:'stag-red'},{t:'De-escalation',c:'stag-blue'}],
+  protocol:'精神保健福祉法 / 救急救命士法 / 意識障害のDDx（JRC蘇生GL 2020） / AEIOU TIPS',
+  scenes:[
+    {
+      id:1,label:'SCENE 1',title:'現場接近 — De-escalationと安全確認',
+      situation:'夜間の公園。警察から「興奮状態の男性がいる」と通報を受けて到着。30代男性がベンチから立ち上がり「来るな！」と叫んでいる。警察官2名が数メートル離れて様子を見ている。外見：衣服が乱れている・大量の発汗・顔面紅潮・目が据わっている。チームが公園入口に到着した段階。',
+      vitals:null,
+      ctx:[{l:'場所',v:'公園・夜間・照明あり'},{l:'警察',v:'2名が距離を取り警戒中'},{l:'患者',v:'30代男性・立位・興奮状態'},{l:'情報',v:'「薬物かも」（未確認）'}],
+      choices:[
+        {lbl:'A',txt:'警察に「医療チームが接触を試みる」と伝え、医師が「助けに来ました、座りましょう」と穏やかな声・低い姿勢でゆっくり近づく（De-escalation）',grade:'opt',pts:100,
+          consequence:'正しいアプローチ。De-escalationの基本：穏やかな声・低い姿勢・ゆっくりとした動作。急ぎの接近は興奮を増大させる。医療の役割（接触・評価）と警察の役割（安全確保）を明確にして連携する。',
+          rationale:'<strong>根拠：De-escalation技術</strong>——興奮状態の患者への接近は穏やかに・ゆっくりと・選択肢を与える言葉かけが原則。「来るな」と言われた時の急接近は暴力行為を誘発する。'},
+        {lbl:'B',txt:'患者が「来るな」と言っているため、警察に物理的抑制を依頼してから医療処置を開始する',grade:'sub',pts:20,
+          consequence:'抑制が最初の選択肢になることで患者の興奮が増大し、処置がより困難になる。また低血糖など命に関わる原因の除外が遅れる。抑制はDe-escalation試行後の最終手段。',
+          rationale:'<strong>根拠：De-escalation優先原則</strong>——物理的抑制は患者・処置者双方のリスク増大を招く。AMSの興奮は原因疾患（低血糖・脳卒中）によるものの可能性があり、De-escalationで対話しながら評価を進めることが優先。'},
+        {lbl:'C',txt:'大声で「救急隊です！血糖を測ります！」と宣言し、素早く近づいて血糖測定を行う',grade:'wrg',pts:0,
+          consequence:'急ぎの接近・宣言的声かけは興奮した患者の防衛反応を引き起こし、暴力行為のリスクが急増する。処置者が負傷する可能性がある。',
+          rationale:'<strong>根拠：De-escalation禁忌行動</strong>——興奮患者への「急接近＋宣言的行動」は危険。素早い動作は「攻撃」と認識される。原則：ゆっくり・穏やかに・患者に選択肢を与える。'},
+        {lbl:'D',txt:'警察が安全宣言を出すまで救急車内で完全待機する',grade:'acc',pts:60,
+          consequence:'安全確認の観点では問題ないが、待機中に患者の病状（低血糖）が進行する可能性がある。安全な距離からの観察＋警察との協議を並行することが望ましい。',
+          rationale:'<strong>根拠：現場安全と患者安全のバランス</strong>——完全な待機は患者の安全リスクを見逃す可能性がある。安全な距離からの観察継続により、場面の変化（患者が倒れる・落ち着く）に即時対応できる体制を維持する。'},
+      ]
+    },
+    {
+      id:2,label:'SCENE 2',title:'AMS鑑別 — 最初に除外すべき疾患',
+      situation:'De-escalationにより患者はベンチに座ることに同意（まだ拒否的だが落ち着いた）。警察官の協力で対話継続中。観察所見：大量発汗・顔面蒼白（紅潮から変化）・手の震え・支離滅裂な会話。名前を聞くと「田中…お腹が…」。財布に糖尿病の診察券があった。',
+      vitals:[{v:'発汗++',c:'vred',l:'発汗'},{v:'振戦',c:'vyellow',l:'手指'},{v:'蒼白',c:'vred',l:'顔色'},{v:'支離滅裂',c:'vyellow',l:'会話'}],
+      ctx:[{l:'所持品',v:'糖尿病の診察券'},{l:'会話',v:'可能だが支離滅裂'},{l:'外見',v:'大量発汗・蒼白・手の振戦'},{l:'警察情報',v:'「薬物かも」（未確認）'}],
+      choices:[
+        {lbl:'A',txt:'低血糖が最も疑われる（糖尿病診察券＋発汗＋振戦＋意識変容）。まず指先血糖測定を実施する',grade:'opt',pts:100,
+          consequence:'正解。発汗・振戦・意識変容の三徴は低血糖の典型的所見。糖尿病診察券という証拠もある。血糖測定は侵襲最小で診断に直結する最初のステップ。',
+          rationale:'<strong>根拠：AEIOU TIPS（意識障害DDx）</strong>——I（Insulin/低血糖）を最優先鑑別にする根拠：発汗・振戦・糖尿病歴の三点。血糖測定は30秒で結果が出る最速スクリーニング。「まず低血糖を除外する」がAMSへのアプローチの基本。'},
+        {lbl:'B',txt:'警察情報「薬物かも」を優先し、中毒を疑って詳細な問診から開始する',grade:'sub',pts:20,
+          consequence:'警察情報は「未確認」の情報。低血糖の診察券という具体的証拠より信頼性が低い。尿中薬物検査は時間がかかり、低血糖の除外が遅れることで患者が意識消失に至る可能性がある。',
+          rationale:'<strong>根拠：証拠の優先順位</strong>——「目の前の患者の身体所見と客観的証拠（診察券）」が「他者からの未確認情報」より優先される。まず低血糖を除外してから他の鑑別へ進む。'},
+        {lbl:'C',txt:'精神症状が主体と判断し精神科救急へ連絡する。精神科医の判断を待ってから処置する',grade:'wrg',pts:0,
+          consequence:'低血糖を除外せずに「精神疾患」と判断することは危険。低血糖は数分で意識消失・脳損傷に進行しうる。血糖測定（30秒）で除外してから精神科鑑別に進むのが正しい手順。',
+          rationale:'<strong>根拠：除外診断の原則</strong>——精神疾患はAMSの「除外診断」（他の原因がないことを確認してから診断）。低血糖・脳卒中・重篤中毒などの命に関わる原因を先に除外する。'},
+        {lbl:'D',txt:'会話ができているため「緊急性は低い」と判断し、患者が落ち着くのを待ってから評価する',grade:'wrg',pts:0,
+          consequence:'「会話できる＝緊急性なし」は誤った判断。低血糖は会話可能な段階から急速に意識消失に進行する。待機中に血糖が更に低下すると10分以内に意識消失・痙攣に至る可能性がある。',
+          rationale:'<strong>根拠：低血糖の病態</strong>——低血糖は「まだ会話できている」段階から急変するのが典型的。糖尿病歴＋低血糖三徴（発汗・振戦・意識変容）があれば即時評価・対応が必要。'},
+      ]
+    },
+    {
+      id:3,label:'SCENE 3',title:'治療同意 — 意思能力の評価と緊急処置',
+      situation:'血糖測定：35mg/dL（重症低血糖）。患者に「血糖値が低く意識が混乱しています。ブドウ糖を入れます」と説明。患者は「いらん、帰る」と言っている。意思能力が正常かどうか疑わしい（血糖35で判断能力が低下している可能性）。経口摂取は可能そうだが強く拒否中。',
+      vitals:[{v:'35mg/dL',c:'vred',l:'血糖'},{v:'BP94/58',c:'vred',l:'BP'},{v:'HR 108',c:'vyellow',l:'HR'},{v:'GCS 13',c:'vyellow',l:'GCS'}],
+      ctx:[{l:'血糖',v:'35mg/dL（重症低血糖）'},{l:'患者発言',v:'「いらん、帰る」'},{l:'経口摂取',v:'可能そうだが拒否中'},{l:'チーム',v:'医師帯同中'}],
+      choices:[
+        {lbl:'A',txt:'血糖35mg/dLによる意思能力低下を根拠に、医師の判断として緊急時の推定同意（implied consent）を適用してブドウ糖液をIV投与する',grade:'opt',pts:100,
+          consequence:'正解。血糖35mg/dLは重篤な低血糖であり、この状態での「帰る」という発言は意思能力が低下した状態での発言として解釈できる。緊急時の推定同意：意識障害により本人の真意が確認できない場合、合理的な人が同意するであろう処置を行うことが許容される。',
+          rationale:'<strong>根拠：緊急時の推定同意（implied consent）</strong>——日本の医事法においても「緊急事態で本人の同意取得が不可能または困難な場合」には医師の判断による必要最低限の処置が許容される。血糖35は脳機能障害を引き起こすレベルであり「帰る」は真の意思決定能力に基づくか疑わしい。医師がいる場合、この判断は医師が担う。'},
+        {lbl:'B',txt:'まず経口ブドウ糖（ゼリー・砂糖水）を「飲みますか？」と再度提案し少しずつ摂取を促す',grade:'acc',pts:60,
+          consequence:'経口投与が可能な状態であれば経口ブドウ糖が第一選択（嚥下可能・侵襲なし）。ただし強く拒否している場合は強引に口に入れることはできない。IV投与より遅く効果に時間がかかる。段階的アプローチの一部として正しいが、最終的にIV投与が必要になる場合が多い。',
+          rationale:'<strong>根拠：段階的アプローチ</strong>——低血糖で経口摂取が可能な場合、まず経口ブドウ糖を試みることは正しい。拒否が強い場合はimplied consentによるIV投与に移行するという段階的対応が現実的。'},
+        {lbl:'C',txt:'患者の「帰る」という発言を尊重し処置を行わずに現場を離れる。成人の自己決定権を尊重する',grade:'wrg',pts:0,
+          consequence:'血糖35mg/dLの患者が「帰る」と言っても、その発言が意思能力のある状態での真の意思決定かどうかは疑わしい。放置すると帰宅後に意識消失・発見遅れ・死亡に至る可能性がある。',
+          rationale:'<strong>根拠：自己決定権の前提</strong>——インフォームドコンセントの前提は「意思能力のある状態での同意」。血糖35で明らかに脳機能が障害されている状態での「帰る」発言は完全な意思能力に基づく決定とはみなしにくい。'},
+        {lbl:'D',txt:'精神保健福祉法に基づく措置入院を警察と協議する',grade:'sub',pts:20,
+          consequence:'措置入院は「精神障害が疑われ自傷他害のおそれがある場合」。今回は医学的緊急事態（低血糖）が主因であり、措置入院より先に血糖補正が必要。順序が逆。',
+          rationale:'<strong>根拠：身体疾患の優先</strong>——精神保健福祉法の措置入院を適用する前に、身体的緊急疾患（低血糖）を治療する必要がある。低血糖による意識変容を精神症状と誤認して措置入院に進むことは医療上の誤り。'},
+      ]
+    },
+  ],
+  debrief:['AMSへのアプローチでは「命に関わる原因の迅速除外」が最優先：AEIOU TIPSのうち低血糖・脳卒中・重篤中毒を先に除外する。','De-escalation技術：穏やかな声・ゆっくりとした動作・選択肢を与える言葉かけ。「来るな」と言われた時の急接近は暴力行為を誘発する。','警察からの未確認情報より、目の前の患者の身体所見と客観的証拠（診察券）を優先する。','低血糖35mg/dLでの「帰る」発言は意思能力が低下した状態での発言として解釈しうる。医師がいる場合、緊急時の推定同意（implied consent）の判断が可能。','同意の問題は「完全同意 vs 強制」の二項対立ではなく、段階的アプローチ（経口試行→IV投与）で考える。'],
+},
+// ─── E-3: 車内分娩 ───
+{
+  id:2,
+  title:'車内分娩進行中 — 現場分娩 vs 搬送の判断',
+  desc:'「妊婦が産みそう」と通報。到着するとすでに児頭が見えている（crowning）。病院まで20分。JMELS/NCPR準拠の分娩介助と新生児蘇生。',
+  color:'#e91e63',
+  tags:[{t:'産科救急',c:'stag-pink'},{t:'JMELS',c:'stag-blue'},{t:'NCPR',c:'stag-green'},{t:'産後出血',c:'stag-red'}],
+  protocol:'JMELS / J-CIMELS / JRC新生児蘇生ガイドライン（NCPR）2020 / 産科危機的出血指針（日産婦 2022）',
+  scenes:[
+    {
+      id:1,label:'SCENE 1',title:'現場分娩 vs 搬送 — 最重要な初期判断',
+      situation:'乗用車の後部座席。28歳女性（妊娠39週）が仰臥位で叫んでいる。会陰部を確認すると児頭が直径5cm以上見えている（crowning状態）。「もう産まれる！」「痛い！」と訴えている。夫が運転席で困惑している。病院産科まで20分（高速使用）。チーム：医師・看護師2名体制。',
+      vitals:[{v:'HR 105',c:'vyellow',l:'母HR'},{v:'5cm露出',c:'vred',l:'児頭'},{v:'39週',c:'vnormal',l:'妊娠週数'},{v:'正産期',c:'vgreen',l:'週数評価'}],
+      ctx:[{l:'妊娠週数',v:'39週（正産期）'},{l:'分娩状況',v:'crowning（児頭5cm以上露出）'},{l:'病院',v:'産科まで20分'},{l:'チーム',v:'医師・看護師2名'}],
+      choices:[
+        {lbl:'A',txt:'crowning状態での20分搬送は安全でないと判断し、車を安全な場所に停めて現場（車内）での分娩介助を決断する',grade:'opt',pts:100,
+          consequence:'正解。crowning状態（児頭5cm以上見えている）での20分搬送は、搬送中の分娩・臍帯脱出・頭部圧迫などのリスクが非常に高い。現場での介助が安全。',
+          rationale:'<strong>根拠：JMELS指針</strong>——産科救急の「現場分娩 vs 搬送」の判断基準：crowning状態・強い努責感・子宮口全開大（触診）のいずれかがあれば現場分娩が安全。20分搬送中の分娩は管理できないリスクが高い。'},
+        {lbl:'B',txt:'産科病院の方が安全な環境なので、搬送を優先して走行しながら分娩に備える',grade:'wrg',pts:0,
+          consequence:'crowning状態での20分搬送中に娩出が起きると、管理されない状態での分娩（臍帯損傷・頭部圧迫・低体温）のリスクが生まれる。走行中の車内での分娩対応は現場より危険。',
+          rationale:'<strong>根拠：JMELS指針</strong>——「病院が安全」という思考は「搬送できる時間がある場合」の前提。crowningがある場合、搬送中に分娩が起きる確率が非常に高く、現場での介助が「制御された環境」になる。'},
+        {lbl:'C',txt:'夫に「ゆっくり病院へ向かうよう」指示し、その間に母体のバイタルを測定して評価する',grade:'wrg',pts:0,
+          consequence:'「ゆっくり向かう」では到着は20〜30分後となり、その間に管理されない状態で分娩が起きる可能性がある。走行中の車内でのバイタル測定・分娩介助は著しく困難。',
+          rationale:'<strong>根拠：crowning状態での走行継続のリスク</strong>——車を安全な場所に停めることと現場分娩の準備を開始することが最初の判断。分娩後の母体・新生児安定確認後に搬送を行う。'},
+        {lbl:'D',txt:'「できるだけ早く」とサイレン走行しながら、いきみのコントロール（「息を吐いて」の指示）をする',grade:'sub',pts:20,
+          consequence:'いきみのコントロール指導は分娩速度調整に役立ち心理的サポートも重要。しかし走行中の分娩管理は困難であり、停車して現場介助を選択する方が安全。サイレン走行で時間短縮は可能だが根本的な問題を解決しない。',
+          rationale:'<strong>根拠：分娩介助の安全確保</strong>——走行中の車内では適切な分娩体位・臍帯処置・新生児受け取りが困難。停車して介助することが安全な分娩環境を確保する。'},
+      ]
+    },
+    {
+      id:2,label:'SCENE 2',title:'肩甲難産への対応',
+      situation:'現場分娩を決断し、車を路肩に停めた。間もなく児頭が娩出。しかし数回の努責後も肩が出てこない（30秒経過）。母体は強い努責を続けている。医師が「肩甲難産（Shoulder Dystocia）」と認識した。緊急対応の判断が必要。',
+      vitals:[{v:'児頭娩出',c:'vyellow',l:'状況'},{v:'30秒停滞',c:'vred',l:'肩娩出'},{v:'努責継続',c:'vyellow',l:'母体'},{v:'FHR未計',c:'vnormal',l:'胎児HR'}],
+      ctx:[{l:'現状',v:'肩甲難産認識'},{l:'経過',v:'児頭娩出後30秒'},{l:'場所',v:'路肩の車内'},{l:'緊急度',v:'胎児低酸素リスク（4〜5分）'}],
+      choices:[
+        {lbl:'A',txt:'McRoberts法（母体の大腿部を腹部に向けて屈曲・外転させる）と恥骨上圧迫を組み合わせて実施する',grade:'opt',pts:100,
+          consequence:'正解。肩甲難産の第一選択処置はMcRoberts法＋恥骨上圧迫（Rubin I maneuver）。McRoberts法で骨盤の角度を最大化し恥骨上圧迫で児肩を前方に傾ける。成功率が高く侵襲最小。',
+          rationale:'<strong>根拠：JMELS HELPERR</strong>——肩甲難産対応の頭字語HELPERR：He=McRoberts / E=Episiotomy / L=Legs（McRoberts）/ P=Pressure（恥骨上）/ E=Enter（内回転）/ R=Remove（後腕）/ R=Roll（四つん這い）。最初はMcRoberts＋恥骨上圧迫。'},
+        {lbl:'B',txt:'あきらめて産科病院に搬送する（児頭娩出後のまま走行）',grade:'wrg',pts:0,
+          consequence:'児頭娩出後の肩甲難産状態での搬送は臍帯圧迫による胎児低酸素症・脳損傷・胎児死亡のリスクが非常に高い。搬送中は適切なManeuverが実施できない。',
+          rationale:'<strong>根拠：JMELS</strong>——肩甲難産は時間的緊急性が高い（4〜5分で胎児低酸素）。現場でのManeuverを最大限試みることが原則。「できることを全てやってから搬送」であり、Maneuver試行なしの搬送は誤り。'},
+        {lbl:'C',txt:'子宮底部を強く押す（子宮底圧迫：フンデック圧迫）',grade:'wrg',pts:0,
+          consequence:'子宮底圧迫は肩甲難産の絶対禁忌。肩を骨盤にさらに嵌入させて状況を悪化させる。恥骨「上」圧迫（児の前方肩への側方圧）とは全く異なる操作。',
+          rationale:'<strong>根拠：JMELS禁忌操作</strong>——肩甲難産の禁忌：①子宮底圧迫（フンデック圧迫）②牽引力による強引な娩出。子宮底圧迫は肩が骨盤にさらに嵌まり込む原因となる。恥骨上圧迫と混同しない。'},
+        {lbl:'D',txt:'看護師が会陰切開の準備をする（医師が評価中）',grade:'acc',pts:60,
+          consequence:'会陰切開はHELPERRのE（Episiotomy）に含まれるが肩甲難産の直接的解決策ではない。後腕操作のスペース確保に有用な場合がある。McRoberts法が優先であり切開の準備はそれと並行して行う段階。',
+          rationale:'<strong>根拠：JMELS HELPERR</strong>——会陰切開はHELPERRのE（2番目）。McRoberts＋恥骨上圧迫が最初の選択であり、会陰切開のみでは解決しない。準備を並行させることは問題ない。'},
+      ]
+    },
+    {
+      id:3,label:'SCENE 3',title:'新生児蘇生 — NCPRのゴールデンミニット',
+      situation:'McRoberts法＋恥骨上圧迫で肩甲難産が解除され児が娩出（14:38）。しかし生後60秒経過しても啼泣がない。皮膚は全身チアノーゼ。筋緊張は弱い。刺激（背部タッピング・足底刺激）をしても反応が乏しい。看護師が「蘇生を開始しますか？」と確認している。',
+      vitals:[{v:'啼泣なし',c:'vred',l:'啼泣'},{v:'全身CS',c:'vred',l:'色調'},{v:'筋緊張↓',c:'vred',l:'筋緊張'},{v:'生後60秒',c:'vred',l:'経過'}],
+      ctx:[{l:'娩出時刻',v:'14:38'},{l:'啼泣',v:'なし（生後60秒）'},{l:'刺激反応',v:'乏しい'},{l:'SpO2',v:'測定中（未安定）'}],
+      choices:[
+        {lbl:'A',txt:'NCPR（新生児蘇生法）に従い初期ステップを実施：①保温（タオルで拭く）②体位（鼻翼呼吸位：頭部軽度後屈）③気道吸引（口→鼻の順）④触覚刺激を60秒以内に完了する',grade:'opt',pts:100,
+          consequence:'正解。NCPRの初期評価・処置ステップに従った対応。啼泣なし・全身チアノーゼ・筋緊張低下はNCP蘇生の適応。初期ステップを「ゴールデンミニット（生後60秒以内）」に完了し60秒後に再評価する。',
+          rationale:'<strong>根拠：NCPR 2020（新生児蘇生法）</strong>——初期ステップ：①保温（低体温予防）②乾燥（タオルで全身を素早く拭く）③体位（鼻翼呼吸位）④気道吸引（口→鼻）⑤触覚刺激。これをゴールデンミニット内に完了してから評価する。'},
+        {lbl:'B',txt:'SpO2モニターの値が安定してから蘇生の必要性を判断する',grade:'wrg',pts:0,
+          consequence:'新生児のSpO2モニターは装着後数分間値が安定しないことが多い。「モニター確認後」に判断を遅らせることはNCPRに反する。生後60秒の「視覚的評価（啼泣・皮膚色・筋緊張）」で蘇生適応を判断する。',
+          rationale:'<strong>根拠：NCPR 2020の初期評価</strong>——NCPRの初期評価は「啼泣しているか・筋緊張はどうか・皮膚色はどうか」の3項目の視覚的評価で行う。SpO2モニターは「蘇生後の経過評価」に使うものであり、蘇生開始の判断根拠ではない。'},
+        {lbl:'C',txt:'全身チアノーゼを根拠に胸骨圧迫（心臓マッサージ）を開始する',grade:'wrg',pts:0,
+          consequence:'チアノーゼのみでは胸骨圧迫の適応ではない。NCPRの胸骨圧迫適応は「酸素投与・人工呼吸後も心拍数60未満が持続する場合」。初期ステップを経ずに胸骨圧迫は行き過ぎた処置。',
+          rationale:'<strong>根拠：NCPRフローチャート</strong>——初期ステップ→評価→酸素投与→人工呼吸→胸骨圧迫（心拍60未満）→薬物。初期ステップを飛ばして胸骨圧迫に進むことはない。'},
+        {lbl:'D',txt:'母体が出血しているため、まず母体の処置を優先し新生児は後から評価する',grade:'sub',pts:20,
+          consequence:'新生児の蘇生は「生後60秒のゴールデンミニット」があり、遅れると脳への低酸素ダメージが生じる。2名体制では分業が必要：医師が新生児NCPR、看護師が母体管理（出血評価・子宮収縮確認）。',
+          rationale:'<strong>根拠：2名体制の分業</strong>——2名で新生児（医師）と母体（看護師）を同時に管理する分業が正解。「どちらかを後回し」ではなく「並行対応」が必要。どちらかを選ばなければならない状況なら新生児優先（ゴールデンミニット）。'},
+      ]
+    },
+    {
+      id:4,label:'SCENE 4',title:'産後出血（PPH） — 対応と搬送',
+      situation:'NCPR初期ステップ後、新生児は啼泣を始めた（生後3分）。しかし胎盤はまだ娩出されていない。母体の出血量が増加傾向（シートが赤く染まっている）。子宮底部を確認すると軟らかい（弛緩）。BP88/52、HR120。産後出血（PPH）が疑われる。',
+      vitals:[{v:'BP 88/52',c:'vred',l:'母BP'},{v:'HR 120',c:'vred',l:'母HR'},{v:'子宮軟',c:'vred',l:'子宮収縮'},{v:'啼泣あり',c:'vgreen',l:'新生児'}],
+      ctx:[{l:'出血',v:'増加傾向・シート染血'},{l:'胎盤',v:'未娩出'},{l:'子宮収縮',v:'不良（弛緩）'},{l:'診断',v:'産後出血（PPH）疑い'}],
+      choices:[
+        {lbl:'A',txt:'子宮底輪状マッサージを開始しながら、IV確保・輸液（細胞外液）を開始。同時に産科病院へ事前連絡し即時搬送の準備をする',grade:'opt',pts:100,
+          consequence:'正解。PPHへの対応：①子宮底輪状マッサージ（子宮収縮を促す）②IV確保・輸液（循環維持）③病院産科への事前連絡（受け入れ・手術・輸血の準備）④即時搬送。新生児は安定しているため搬送を優先できる段階。',
+          rationale:'<strong>根拠：産科危機的出血指針（日産婦 2022）</strong>——現場では①子宮底輪状マッサージ②輸液（循環維持）が第一選択。子宮収縮剤・バルーンタンポナーデ・手術は病院でなければできない。BP88は循環破綻のリスクがあり迅速搬送が必須。'},
+        {lbl:'B',txt:'胎盤が娩出されるまで待ってから搬送する',grade:'wrg',pts:0,
+          consequence:'胎盤娩出を待ち続けることで出血が継続する。BP88・HR120の状態での「待機」は循環破綻を招く。現時点での搬送が最優先。胎盤の処置は病院に任せる。',
+          rationale:'<strong>根拠：搬送優先の原則</strong>——PPHの産科処置（収縮剤・手術）は病院でなければできない。現場では「輸液で循環を維持しながら最速で産科病院へ搬送」が目標。'},
+        {lbl:'C',txt:'新生児の状態を安定させることを優先し、母体の処置は後回しにする',grade:'wrg',pts:0,
+          consequence:'新生児は啼泣しており比較的安定。母体のBP88/HR120はショックの開始であり放置すれば数分で不可逆的になる。命のリスクは母体の方が高い段階。',
+          rationale:'<strong>根拠：優先度の判断</strong>——新生児が安定した状態（啼泣あり）であれば、母体のPPHへの対応を優先する。2名で「新生児見守り」と「母体輸液・マッサージ・搬送準備」を分業する。'},
+        {lbl:'D',txt:'子宮底を強く押して胎盤を強引に娩出させる',grade:'wrg',pts:0,
+          consequence:'胎盤の強引な用手的娩出は子宮内翻症（Uterine Inversion）を引き起こす危険がある。産後出血への禁忌操作。',
+          rationale:'<strong>根拠：子宮内翻症の禁忌</strong>——胎盤娩出の強引な用手的操作は禁忌。子宮内翻症は即時死亡リスクのある合併症。現場での子宮底輪状マッサージ（収縮促進）と輸液（循環維持）を行いながら搬送する。胎盤処置は産科医に委ねる。'},
+      ]
+    },
+  ],
+  debrief:['「現場分娩 vs 搬送」の判断基準：crowning・強い努責感・子宮口全開大のいずれかがあれば現場で介助する（JMELS）。走行中の分娩は管理できないリスクが高い。','肩甲難産（Shoulder Dystocia）への第一選択はMcRoberts法＋恥骨上圧迫。子宮底圧迫（フンデック圧迫）は絶対禁忌。HELPERRの順番を覚える。','NCPRの蘇生開始判断は「視覚的3評価（啼泣・筋緊張・皮膚色）」で行う。SpO2モニターは蘇生開始の根拠ではない。「ゴールデンミニット」の60秒以内に初期ステップを完了させる。','2名体制では「新生児蘇生（医師）」と「母体管理（看護師）」の分業が必須。どちらかを後回しにする選択は誤り。','産後出血（PPH）：子宮底輪状マッサージ＋輸液＋即時搬送が現場でできる全て。胎盤処置・収縮剤・輸血は産科病院に任せる（産科危機的出血指針 日産婦 2022）。'],
+},
+// ─── E-4: Active Shooter EMS ───
+{
+  id:3,
+  title:'Active Shooter EMS — ゾーン判断と三機関連携',
+  desc:'ショッピングモール乱射事件。犯人状況が不明確な中でEMSが要請を受けた。TECC・Hartford Consensus（THREAT）に基づくゾーン判断と段階的対応。',
+  color:'#ff5722',
+  tags:[{t:'Active Shooter',c:'stag-red'},{t:'TECC',c:'stag-orange'},{t:'Hartford',c:'stag-orange'},{t:'三機関連携',c:'stag-blue'}],
+  protocol:'TECC（Tactical Emergency Casualty Care）/ Hartford Consensus / THREAT Protocol / 警察庁Active Shooter対応指針（2023）',
+  scenes:[
+    {
+      id:1,label:'SCENE 1',title:'現場到着 — 進入可否の判断',
+      situation:'大型ショッピングモールで乱射事件発生。警察から「犯人1名・2階を移動中・発砲継続中・市民に複数の負傷者あり」という情報が来ている。モール正面玄関の外100mに待機中。「早く入れ！人が死んでいる！」と叫ぶ市民が玄関から飛び出してきた。現時点でEMSの進入は許可されていない。',
+      vitals:null,
+      ctx:[{l:'犯人状況',v:'2階移動中・発砲継続（警察情報）'},{l:'EMS状況',v:'玄関外100m待機'},{l:'進入許可',v:'なし'},{l:'情報',v:'複数の負傷者あり（詳細不明）'}],
+      choices:[
+        {lbl:'A',txt:'Cold Zone（100m外）での待機を継続し、逃げてくる市民のトリアージ・受け入れ準備を開始する。同時に警察ICP（Incident Command Post）に進入許可と状況更新を要請する',grade:'opt',pts:100,
+          consequence:'正解。犯人が発砲継続中のHot Zoneへの進入は禁忌。Cold Zoneで逃げてくる傷病者の受け入れと病院事前連絡を行い、警察ICPとの連絡チャンネルを確立する。',
+          rationale:'<strong>根拠：THREATプロトコル＋三機関連携</strong>——T=Threat suppression（脅威制圧は警察の役割）→H=Hemorrhage control→R=Rapid Extrication→E=Assessment→A=Treatment→T=Transport。EMSの役割はT（脅威）が排除されてから開始。発砲継続中のHot Zoneへの進入は絶対禁忌。'},
+        {lbl:'B',txt:'「人が死んでいる」と言われたので、止血帯だけ持って単独で玄関から進入する',grade:'wrg',pts:0,
+          consequence:'発砲継続中のHot Zoneへの単独進入は自殺行為。EMSが被弾すれば1名の傷病者が増え、かつリソースが減る。Hartford ConsensusでもHot Zoneへの医療者進入は絶対禁忌。',
+          rationale:'<strong>根拠：Hartford Consensus（Stop the Bleed）</strong>——「目に見える重症者」への衝動的接近はCUFフェーズと同じ失敗パターン。EMSの目的は「最大数の傷病者を救命」であり自分がHot Zoneで死亡することは全員の救命機会を減らす。'},
+        {lbl:'C',txt:'警察が忙しそうなので独自判断でWarm Zone（玄関ロビー）まで進入し到達した傷病者に止血帯を装着する',grade:'wrg',pts:0,
+          consequence:'Warm Zoneは警察が安全を確認中の区域であり発砲リスクが残る。独自判断での進入は三機関の連携を破壊する。犯人が1階に降りてきた際にEMSが被弾するリスクがある。',
+          rationale:'<strong>根拠：三機関連携原則</strong>——Warm Zoneへの進入は「警察ICPからの許可と安全確認後」が条件。独自判断での進入は三機関（警察・消防・EMS）の統一指揮を混乱させる。'},
+        {lbl:'D',txt:'EMSはCold Zoneで待機しながら、モールから逃げてくる市民を受け入れてトリアージを開始し、病院への事前連絡をする',grade:'opt',pts:100,
+          consequence:'正解の行動。Cold Zoneで逃げてくる傷病者への対応と病院事前連絡は、警察の鎮圧と並行して実施できる重要な準備行動。「Cold Zone運営」がEMSの主要役割。',
+          rationale:'<strong>根拠：Active Shooter事案でのEMSの主要役割</strong>——①Cold Zoneでのトリアージ・処置拠点の設置②病院への事前連絡（MCI宣言・受け入れ要請）③警察ICPとの連絡チャンネル維持④自力でCold Zoneに到達した傷病者への対応。'},
+      ]
+    },
+    {
+      id:2,label:'SCENE 2',title:'Warm Zone活動 — 許可後の段階的進入',
+      situation:'15分後、警察から「犯人1名確保（射殺）。2階安全確認済み、1階は未確認」という情報。警察ICP（Incident Command Post）から「1階進入は待て。2階安全確認済みエリアには進入可能」と許可が出た。2名体制（医師・看護師）で2階へ向かう。',
+      vitals:null,
+      ctx:[{l:'犯人',v:'確保済み（射殺）'},{l:'全体クリア',v:'未宣言'},{l:'2階',v:'安全確認済み（ICP許可）'},{l:'1階',v:'未確認・進入禁止'}],
+      choices:[
+        {lbl:'A',txt:'2階の安全確認済みエリアに2名で進入し、発見した傷病者に止血帯・チェストシールを装着。安定した者は自力でCold Zoneへ誘導し、重症者は担架でWarm Zone境界まで搬出する',grade:'opt',pts:100,
+          consequence:'正解のWarm Zone活動。傷病者を「発見→最低限の止血処置→Cold Zoneへ搬出」のサイクルで回す。2名が常に一緒に行動（buddy system）。',
+          rationale:'<strong>根拠：TECCのWarm Zone活動原則</strong>——Warm Zoneでの処置：①最低限の止血（ターニケット・創傷パッキング）②チェストシール③重症者の搬出。詳細な処置・輸液・ABCDE評価はCold Zoneで。「Minimal Care, Maximum Evacuation」。'},
+        {lbl:'B',txt:'2階で傷病者を発見したので、詳細なABCDE評価と輸液を開始する',grade:'sub',pts:20,
+          consequence:'Warm Zoneでの滞在を長くすることは自分たちのリスクを高める。「発見→止血→搬出」のサイクルを短時間で回すことがWarm Zone活動の原則。詳細評価・輸液はCold Zoneで実施する。',
+          rationale:'<strong>根拠：TECC Warm Zone処置原則</strong>——ABCDEは6〜10分かかる可能性があり、Warm Zoneでの長時間滞在は危険。止血のみを行い詳細評価はCold Zoneへの搬出後に行う。'},
+        {lbl:'C',txt:'ICPの許可が出ていない1階にも降りて傷病者を探す',grade:'wrg',pts:0,
+          consequence:'警察ICPが明示的に「1階は進入禁止」と言っている。未確認エリアには犯人の共犯者がいる可能性がある。ICPの指示違反は三機関連携の崩壊を招く。',
+          rationale:'<strong>根拠：三機関連携・ICPへの服従原則</strong>——警察のICPが安全を確認したエリアにしかEMSは入らない。「傷病者がいるかもしれない」という理由での禁止エリア進入は厳禁。1階クリア宣言を待つ。'},
+        {lbl:'D',txt:'状況把握のために1名が単独で2階全体を素早く回り、傷病者の位置を報告する',grade:'wrg',pts:0,
+          consequence:'Warm Zoneでの単独行動は禁止。「まだ全体クリアではない」環境での単独行動は被弾時の発見が遅れ死亡リスクが高まる。2名が常に視線を合わせて行動する（buddy system）が原則。',
+          rationale:'<strong>根拠：TECC buddy system</strong>——Warm Zoneでは必ず2名以上で行動する。単独行動は自分が被弾した場合に発見が遅れ、かつ医療リソースが1名失われる。'},
+      ]
+    },
+    {
+      id:3,label:'SCENE 3',title:'重傷傷病者 — 止血処置 vs 搬出の判断',
+      situation:'2階の安全エリアで30代男性を発見。右大腿部から大量出血（動脈性疑い）、意識はある・叫んでいる。Blood Poolが足元に広がっている。2名いる。処置時間：ターニケット装着で推定2〜3分。Warm Zoneにおり警察がまだ全体クリアを出していない。',
+      vitals:[{v:'大量出血',c:'vred',l:'出血'},{v:'意識あり',c:'vgreen',l:'意識'},{v:'叫び声',c:'vyellow',l:'反応'},{v:'BP推定↓',c:'vred',l:'循環'}],
+      ctx:[{l:'場所',v:'Warm Zone（2階）'},{l:'傷病者',v:'大腿動脈性出血疑い'},{l:'処置',v:'ターニケット2〜3分'},{l:'リスク',v:'全体クリア未宣言'}],
+      choices:[
+        {lbl:'A',txt:'その場でターニケット装着（2〜3分）を行い、装着完了後に2名で担架搬出する',grade:'opt',pts:100,
+          consequence:'正解。大腿動脈性出血は放置すれば3〜5分で失血死。Warm Zoneでの止血処置は「処置をしないことによる死亡リスク > Warm Zoneに留まるリスク」と判断できる。ターニケット装着後に搬出することで搬出中の出血継続を防げる。',
+          rationale:'<strong>根拠：TECC Warm Zone処置の適応判断</strong>——「処置をしないことによる死亡リスク > Warm Zoneに留まるリスク」なら処置を行う。大腿動脈出血は3〜5分で失血死のリスクがあり、2〜3分のターニケット装着は許容される。'},
+        {lbl:'B',txt:'Warm Zoneのリスクがあるので今すぐ傷病者を抱えてCold Zoneまで搬出してから止血する',grade:'acc',pts:60,
+          consequence:'Cold Zoneへ搬出してから止血する選択も理解できる。ただし搬出中の大腿動脈出血は致死的出血量に達する可能性がある。ターニケット装着後に搬出する方が出血量を最小化できる。',
+          rationale:'<strong>根拠：出血制御の優先</strong>——「搬出中の出血継続リスク」vs「Warm Zone滞在2〜3分のリスク」を比較すると、大腿動脈出血では搬出中の失血リスクの方が高い。ターニケット装着→搬出の順が理想的。'},
+        {lbl:'C',txt:'全体クリアの宣言が出るまで待機し、安全が確認されてから処置・搬出する',grade:'wrg',pts:0,
+          consequence:'大腿動脈出血での待機は致死的。全体クリアまでの待機時間が5分以上になれば失血死の可能性が高い。処置のリスクより待機のリスクの方が遥かに高い。',
+          rationale:'<strong>根拠：生命のリスク評価</strong>——大腿動脈出血は3〜5分で致死的失血量に達しうる。Warm Zone滞在2〜3分のリスクより、待機による失血死リスクの方が明らかに高い。'},
+        {lbl:'D',txt:'1名が傷病者を抑えてCold Zoneへ搬出し、もう1名が単独でエリアを継続捜索する',grade:'wrg',pts:0,
+          consequence:'Warm Zone内での単独行動はbuddy system違反。1名が単独になった場合の安全リスクが生じる。また搬出中に傷病者を1名で支えることは大腿動脈出血の傷病者には危険。',
+          rationale:'<strong>根拠：TECC buddy system</strong>——Warm Zoneでは2名が常に一緒に行動する原則。単独行動によるリスク分散は許容されない。'},
+      ]
+    },
+    {
+      id:4,label:'SCENE 4',title:'Cold Zone — 多数傷病者のトリアージと病院連絡',
+      situation:'Warm Zone活動で2名を搬出しCold Zoneへ戻った。Cold Zoneには警察・消防が誘導した傷病者が15名集まってきている。モールから自力で逃げてきた軽症者や、担架搬出の重症者が混在している。あなたたちは2名のみで対応する（応援EMSはあと10分で到着）。',
+      vitals:null,
+      ctx:[{l:'Cold Zone',v:'15名の傷病者が集結'},{l:'チーム',v:'2名のみ'},{l:'応援EMS',v:'10分後到着'},{l:'重症者',v:'大腿出血・胸部刺傷など複数'}],
+      choices:[
+        {lbl:'A',txt:'START法でトリアージを実施しながら、1名が病院へのMCI事前連絡（MCI宣言・受け入れ要請・搬送先選定）を実施する。重症者（赤タグ）の橋渡し処置を優先する',grade:'opt',pts:100,
+          consequence:'正解。Cold Zoneでの理想的な分業。医師がトリアージと赤タグへの橋渡し処置を担当、看護師（または救命士）が病院連絡と傷病者記録を担当する。10分後の応援到着までの「橋渡し」が目標。',
+          rationale:'<strong>根拠：START法＋CSCATTT Assessment/Treatment</strong>——MCI事前連絡は搬送先の受け入れ準備時間を確保する。病院連絡と現場処置の並行は2名の分業で実現できる。},'},
+        {lbl:'B',txt:'全員に詳細なABCDE評価を実施してから処置順位を決定する',grade:'sub',pts:20,
+          consequence:'15名の詳細評価に10分以上かかり、重症者への処置が遅れる。STARTトリアージ（60秒/人）で優先度を決定してから処置に移るのが原則。',
+          rationale:'<strong>根拠：START法の効率性</strong>——大量傷病者場面では詳細評価よりSTARTトリアージによる迅速な優先度決定が先。詳細評価は二次トリアージとして応援到着後に実施する。'},
+        {lbl:'C',txt:'2名で最も重症そうな傷病者（大腿出血者）に集中し、詳細な処置を行う',grade:'sub',pts:20,
+          consequence:'1名への集中により他の14名のトリアージが遅れる。特に胸部刺傷など他の重症者が未発見・未対応になるリスクがある。STARTで全員を一巡してから処置に移る。',
+          rationale:'<strong>根拠：MCI下のリソース配分</strong>——2名で15名の全体を把握することが最優先。1名への集中は他の重症者の見落としにつながる。STARTで全体を一巡してから処置順位を決定する。'},
+        {lbl:'D',txt:'応援到着（10分後）まで待機し、人員が揃ってから組織的に対応する',grade:'wrg',pts:0,
+          consequence:'大腿動脈出血や緊張性気胸の傷病者は10分の待機で死亡しうる。橋渡し処置（Bridge Treatment）は応援到着前の「死の防止」が目的。待機は最大の失敗。',
+          rationale:'<strong>根拠：橋渡し処置（Bridge Treatment）</strong>——応援到着前の10分間でできることを最大限実施する。特に赤タグ相当の傷病者への最低限の止血・気道確保を2名で行うことが現場での義務。'},
+      ]
+    },
+  ],
+  debrief:['Active Shooter事案でのEMSの主要役割はCold Zone運営：トリアージ拠点設置・病院事前連絡・自力到達傷病者の受け入れ。発砲継続中のHot Zoneへの進入は絶対禁忌（Hartford Consensus）。','Warm Zoneへの進入は「警察ICPからの明示的許可後」が条件。独自判断での進入は三機関連携（警察・消防・EMS）の崩壊を招く。','Warm Zone活動の原則：「Minimal Care, Maximum Evacuation（最小限の処置、最大限の搬出）」。詳細評価・輸液はCold Zoneで行う。2名によるbuddy systemを常に維持する。','大腿動脈出血など生命に直結する出血への止血処置は、Warm Zoneでの「短時間の処置（2〜3分）」として許容される場合がある（処置しないことによる死亡リスクとの比較判断）。','Cold Zoneでの多数傷病者対応：STARTトリアージ（60秒/人）＋病院MCI連絡＋橋渡し処置の並行が2名分業の理想形。'],
+},
+];
+
+// ═══════════════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════════════
+let curScenario = null;
+let curSceneIdx = 0;
+let curScore = 0;
+let curMaxScore = 0;
+let history = [];
+let bestScores = {};
+
+// ═══════════════════════════════════════════════
+// SCREENS
+// ═══════════════════════════════════════════════
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ═══════════════════════════════════════════════
+// HOME
+// ═══════════════════════════════════════════════
+function renderHome() {
+  const grid = document.getElementById('sc-grid');
+  grid.innerHTML = SCENARIOS.map((s, i) => {
+    const best = bestScores[s.id];
+    const done = best !== undefined;
+    return `<div class="sc-card ${done ? 'done' : ''}" style="--ca:${s.color}" onclick="startScenario(${i})">
+      ${done ? `<div class="sc-best">最高 ${best}pt</div>` : ''}
+      <div class="sc-num">SCENARIO 0${i + 1}</div>
+      <div class="sc-title">${s.title}</div>
+      <div class="sc-desc">${s.desc}</div>
+      <div class="sc-tags">${s.tags.map(t => `<span class="stag ${t.c}">${t.t}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+// GAME
+// ═══════════════════════════════════════════════
+function startScenario(idx) {
+  curScenario = SCENARIOS[idx];
+  curSceneIdx = 0;
+  curScore = 0;
+  curMaxScore = curScenario.scenes.length * 100;
+  history = [];
+  document.getElementById('game-logo').textContent = `SJT // ${curScenario.title.split('—')[0].trim()}`;
+  showScreen('game');
+  renderScene();
+}
+
+function renderScene() {
+  const sc = curScenario.scenes;
+  const total = sc.length;
+  document.getElementById('prog-fill').style.width = `${(curSceneIdx / total) * 100}%`;
+  document.getElementById('prog-txt').textContent = `${curSceneIdx}/${total}`;
+  document.getElementById('score-disp').textContent = `${curScore}pt`;
+
+  if (curSceneIdx >= total) { renderResult(); showScreen('result'); return; }
+
+  const scene = sc[curSceneIdx];
+  let html = `<div class="scene-card fadeUp">
+    <div class="scene-top">
+      <div class="scene-label">${scene.label}</div>
+      <div class="scene-title">${scene.title}</div>
+    </div>
+    <div class="scene-situation">${scene.situation}</div>`;
+
+  if (scene.vitals) {
+    html += `<div class="vitals">${scene.vitals.map(v => `<div class="vit"><div class="vit-val ${v.c}">${v.v}</div><div class="vit-lbl">${v.l}</div></div>`).join('')}</div>`;
+  }
+  if (scene.ctx) {
+    html += `<div class="ctx-row">${scene.ctx.map(c => `<div class="ctx"><strong>${c.l}：</strong>${c.v}</div>`).join('')}</div>`;
+  }
+
+  html += `<div class="choices">
+    ${scene.choices.map((ch, i) => `
+      <button class="choice" id="ch${i}" onclick="selectChoice(${i})">
+        <span class="ch-lbl">${ch.lbl}.</span>
+        <span class="ch-txt">${ch.txt}</span>
+        <span class="ch-pts" id="pts${i}"></span>
+      </button>`).join('')}
+  </div></div>
+  <div class="feedback" id="feedback">
+    <div class="fb-head">
+      <span class="fb-verdict" id="fb-verdict"></span>
+      <span class="fb-pts" id="fb-pts"></span>
+    </div>
+    <div class="fb-consequence" id="fb-consequence"></div>
+    <div class="fb-rationale" id="fb-rationale"></div>
+    <button class="next-btn" onclick="nextScene()">${curSceneIdx + 1 < sc.length ? '次の場面へ →' : '振り返りを見る →'}</button>
+  </div>`;
+
+  document.getElementById('game-content').innerHTML = html;
+}
+
+const GRADE_CONFIG = {
+  opt: { cls: 'opt', label: '✅ 最適', pts: 100, ptsCls: 'p-opt' },
+  acc: { cls: 'acc', label: '🟡 許容', pts: 60, ptsCls: 'p-acc' },
+  sub: { cls: 'sub', label: '🟠 不十分', pts: 20, ptsCls: 'p-sub' },
+  wrg: { cls: 'wrg', label: '❌ 危険・誤り', pts: 0, ptsCls: 'p-wrg' },
+};
+
+function selectChoice(idx) {
+  const scene = curScenario.scenes[curSceneIdx];
+  const ch = scene.choices[idx];
+  const g = GRADE_CONFIG[ch.grade];
+
+  // disable all, reveal grades
+  scene.choices.forEach((c, i) => {
+    const btn = document.getElementById('ch' + i);
+    btn.disabled = true;
+    const gc = GRADE_CONFIG[c.grade];
+    btn.classList.add(gc.cls);
+    const ptsEl = document.getElementById('pts' + i);
+    ptsEl.textContent = '+' + gc.pts + 'pt';
+    ptsEl.style.display = 'block';
+  });
+
+  curScore += g.pts;
+  document.getElementById('score-disp').textContent = `${curScore}pt`;
+
+  history.push({ label: scene.label, title: scene.title, choice: ch.txt.substring(0, 40) + '...', pts: g.pts, ptsCls: g.ptsCls });
+
+  const fb = document.getElementById('feedback');
+  document.getElementById('fb-verdict').textContent = g.label;
+  document.getElementById('fb-verdict').style.color = ch.grade === 'opt' ? 'var(--green)' : ch.grade === 'acc' ? 'var(--yellow)' : ch.grade === 'sub' ? 'var(--orange)' : 'var(--red)';
+  document.getElementById('fb-pts').textContent = `+${g.pts}pt`;
+  document.getElementById('fb-pts').style.color = ch.grade === 'opt' ? 'var(--green)' : ch.grade === 'acc' ? 'var(--yellow)' : ch.grade === 'sub' ? 'var(--orange)' : 'var(--red)';
+  document.getElementById('fb-consequence').textContent = ch.consequence;
+  document.getElementById('fb-rationale').innerHTML = ch.rationale;
+  fb.classList.add('show');
+  fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function nextScene() {
+  curSceneIdx++;
+  document.getElementById('prog-fill').style.width = `${(curSceneIdx / curScenario.scenes.length) * 100}%`;
+  document.getElementById('prog-txt').textContent = `${curSceneIdx}/${curScenario.scenes.length}`;
+  document.getElementById('score-disp').textContent = `${curScore}pt`;
+  renderScene();
+}
+
+// ═══════════════════════════════════════════════
+// RESULT
+// ═══════════════════════════════════════════════
+function renderResult() {
+  const s = curScenario;
+  const maxPt = curMaxScore;
+  const pct = Math.round((curScore / maxPt) * 100);
+  const scoreColor = pct >= 80 ? 'var(--green)' : pct >= 55 ? 'var(--yellow)' : 'var(--red)';
+  const circ = 2 * Math.PI * 44;
+  const offset = circ - (pct / 100) * circ;
+
+  if (!bestScores[s.id] || curScore > bestScores[s.id]) bestScores[s.id] = curScore;
+
+  const grade = pct >= 90 ? '優秀な判断力！' : pct >= 75 ? '良好、改善の余地あり' : pct >= 55 ? '要復習' : '基礎から再学習を';
+  const comment = pct >= 90 ? '全ての場面で適切な判断ができています。実際の現場でも活用できる思考力です。' : pct >= 75 ? 'いくつかの場面で改善点があります。フィードバックを確認して振り返りましょう。' : pct >= 55 ? '複数の場面で判断の誤りがありました。ガイドラインを再確認してください。' : '判断の根拠となるガイドラインを一から確認してから再挑戦してください。';
+
+  const bkItems = history.map(h => `<div class="bk-item"><div class="bk-scene">${h.label}</div><div class="bk-choice">${h.choice}</div><div class="bk-pts ${h.ptsCls}">+${h.pts}pt</div></div>`).join('');
+  const dbPoints = s.debrief.map(d => `<div class="db-pt">${d}</div>`).join('');
+
+  document.getElementById('result-content').innerHTML = `
+    <div style="text-align:center;padding:24px 0;">
+      <div class="result-ring">
+        <svg viewBox="0 0 100 100"><circle class="ring-bg" cx="50" cy="50" r="44"/><circle class="ring-fill" cx="50" cy="50" r="44" stroke="${scoreColor}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/></svg>
+        <div class="r-score" style="color:${scoreColor}">${curScore}</div>
+        <div class="r-max">/ ${maxPt}pt</div>
+      </div>
+      <div class="r-grade">${grade}</div>
+      <div class="r-comment">${comment}</div>
+    </div>
+    <div class="breakdown">
+      <div class="bk-title">場面別 判断結果</div>
+      ${bkItems}
+    </div>
+    <div class="debrief">
+      <div class="db-title">▶ DEBRIEF — 重要な学習ポイント</div>
+      ${dbPoints}
+      <div class="gl-box"><strong>参照ガイドライン：</strong>${s.protocol}</div>
+    </div>
+    <div class="r-actions">
+      <button class="btn-p" onclick="startScenario(${s.id})">▶ もう一度このシナリオ</button>
+      <button class="btn-s" onclick="showScreen('home');renderHome()">← シナリオ選択へ</button>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+renderHome();
+</script>
+</body>
+</html>
